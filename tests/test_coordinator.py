@@ -49,6 +49,8 @@ from tests.test_coordinator_data import INACTIVE_METER_POINT
 from tests.test_coordinator_data import LAST_MONTH_CUTOFF_NOW
 from tests.test_coordinator_data import LAST_MONTH_ENTITY_ID
 from tests.test_coordinator_data import LAST_MONTH_PROFILE_RESPONSES
+from tests.test_coordinator_data import MONTHLY_TREND_ENTITY_ID
+from tests.test_coordinator_data import MONTHLY_TREND_NEW_ENTITY_ID
 from tests.test_coordinator_data import MORNING
 from tests.test_coordinator_data import OTHER_ENERGY_COMMUNITY_EXPORT_ENTITY_ID
 from tests.test_coordinator_data import PROFILE_DATA_AVAILABLE_TO_ENTITY_ID
@@ -56,6 +58,8 @@ from tests.test_coordinator_data import STATUS_ENTITY_ID
 from tests.test_coordinator_data import SUPPLIER_ENTITY_ID
 from tests.test_coordinator_data import TOTAL_EXPORT_ENTITY_ID
 from tests.test_coordinator_data import VIENNA
+from tests.test_coordinator_data import YEARLY_TREND_ENTITY_ID
+from tests.test_coordinator_data import YEARLY_TREND_NEW_ENTITY_ID
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -638,6 +642,45 @@ async def test_meter_point_without_profile_data(
 
     assert not [key for key in profile_request_keys(fake_api.aioclient_mock) if key[0] == "001" and not key[1]]
     assert _state(hass, PROFILE_DATA_AVAILABLE_TO_ENTITY_ID) == STATE_UNKNOWN
+
+
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+@pytest.mark.parametrize(
+    ("missing_trend", "missing_entity_ids", "present_entity_ids"),
+    [
+        pytest.param(
+            "YEARLY",
+            (YEARLY_TREND_ENTITY_ID, YEARLY_TREND_NEW_ENTITY_ID),
+            (MONTHLY_TREND_ENTITY_ID, MONTHLY_TREND_NEW_ENTITY_ID),
+            id="yearly",
+        ),
+        pytest.param(
+            "DAILY",
+            (MONTHLY_TREND_ENTITY_ID, MONTHLY_TREND_NEW_ENTITY_ID),
+            (YEARLY_TREND_ENTITY_ID, YEARLY_TREND_NEW_ENTITY_ID),
+            id="daily",
+        ),
+    ],
+)
+async def test_meter_point_without_trend(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    fake_api: FakeNetzOOEeServiceAPI,
+    missing_trend: str,
+    missing_entity_ids: tuple[str, ...],
+    present_entity_ids: tuple[str, ...],
+) -> None:
+    """Test that a trend the portal leaves out makes only its sensors unknown."""
+    pod_detail: dict[str, Any] = deepcopy(fake_api.account.pod_details[MPAN_1])
+    pod_detail["trends"] = [trend for trend in pod_detail["trends"] if trend["type"] != missing_trend]
+    fake_api.register_auth_request()
+    fake_api.register_requests(pod_details={MPAN_1: pod_detail})
+
+    await setup_integration(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert [_state(hass, entity_id) for entity_id in missing_entity_ids] == [STATE_UNKNOWN] * len(missing_entity_ids)
+    assert STATE_UNKNOWN not in [_state(hass, entity_id) for entity_id in present_entity_ids]
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")

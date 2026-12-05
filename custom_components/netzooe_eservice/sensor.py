@@ -283,25 +283,41 @@ def _trend_descriptions(key: Literal["monthly", "yearly"], /) -> list[NetzOOEeSe
 
     def period(name: str, consumption: str) -> NetzOOEeServiceSensorEntityDescription:
         """Return the consumption sensor of one period of the trend."""
+
+        def value(data: Mapping[str, Any]) -> float | None:
+            """Return the consumption of the period, or None if the portal returned no trend."""
+            values: dict[str, Any] | None = data[trend]
+            return values[consumption]["sum"] if values else None
+
+        def attributes(data: Mapping[str, Any]) -> Mapping[str, Any] | None:
+            """Return the details of the period, or None if the portal returned no trend."""
+            values: dict[str, Any] | None = data[trend]
+            if not values:
+                return None
+            return {
+                "per_day": values[consumption]["perDay"],
+                "days": values[consumption]["days"],
+                "from": values[consumption]["from"],
+                "to": values[consumption]["to"],
+            }
+
         return NetzOOEeServiceSensorEntityDescription(
             device_class=SensorDeviceClass.ENERGY,
             key=f"{key}_trend_{name}",
             native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
             state_class=SensorStateClass.TOTAL,
             translation_key=f"{key}_trend_{name}",
-            value_fn=lambda data: data[trend][consumption]["sum"],
-            extra_state_attributes_fn=lambda data: {
-                "per_day": data[trend][consumption]["perDay"],
-                "days": data[trend][consumption]["days"],
-                "from": data[trend][consumption]["from"],
-                "to": data[trend][consumption]["to"],
-            },
+            value_fn=value,
+            extra_state_attributes_fn=attributes,
         )
 
-    def change(data: Mapping[str, Any]) -> float:
-        """Return the change of the new period compared to the old one in percent."""
-        new: float = data[trend]["consumptionNew"]["sum"]
-        old: float = data[trend]["consumptionOld"]["sum"]
+    def change(data: Mapping[str, Any]) -> float | None:
+        """Return the change of the new period compared to the old one in percent, or None without a trend."""
+        values: dict[str, Any] | None = data[trend]
+        if not values:
+            return None
+        new: float = values["consumptionNew"]["sum"]
+        old: float = values["consumptionOld"]["sum"]
         return (new - old) / old * 100 if old > 0 else 0
 
     return [

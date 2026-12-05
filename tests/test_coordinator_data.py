@@ -28,6 +28,10 @@ SUPPLIER_ENTITY_ID: Final[str] = "sensor.netzooe_eservice_at00000000000000000000
 PROFILE_DATA_AVAILABLE_TO_ENTITY_ID: Final[str] = (
     "sensor.netzooe_eservice_at0000000000000000000000011111111_profile_data_available_to"
 )
+YEARLY_TREND_ENTITY_ID: Final[str] = "sensor.netzooe_eservice_at0000000000000000000000011111111_yearly_trend"
+YEARLY_TREND_NEW_ENTITY_ID: Final[str] = "sensor.netzooe_eservice_at0000000000000000000000011111111_yearly_trend_new"
+MONTHLY_TREND_ENTITY_ID: Final[str] = "sensor.netzooe_eservice_at0000000000000000000000011111111_monthly_trend"
+MONTHLY_TREND_NEW_ENTITY_ID: Final[str] = "sensor.netzooe_eservice_at0000000000000000000000011111111_monthly_trend_new"
 HOUSEHOLD_METER_POINT: Final[str] = "AT0000000000000000000000011111112"
 INACTIVE_METER_POINT: Final[str] = "AT0000000000000000000000011111113"
 

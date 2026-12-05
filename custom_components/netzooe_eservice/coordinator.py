@@ -420,8 +420,9 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
             "deviceName": pod["synthProfile"],
             "deviceType": METER_POINT_DEVICE_TYPES[pod["synthProfile"]],
             "scaleType": pod["scaleType"],
-            "monthlyTrend": trends[TrendType.DAILY.value],
-            "yearlyTrend": trends[TrendType.YEARLY.value],
+            # The portal leaves out a trend it has no data for, e.g. the yearly trend of a new contract.
+            "monthlyTrend": trends.get(TrendType.DAILY.value),
+            "yearlyTrend": trends.get(TrendType.YEARLY.value),
             "supplier": pod["supplier"],
             "contractStart": cls._date(meter_point.contract["moveinDate"]).isoformat(),
             "meterNumber": meter_number,

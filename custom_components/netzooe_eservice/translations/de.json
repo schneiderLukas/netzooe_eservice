@@ -174,6 +174,18 @@
     "authentication_error": {
       "message": "Authentifizierung fehlgeschlagen. Bitte überprüfe deine Anmeldedaten."
     },
+    "date_not_available": {
+      "message": "Für {date} gibt es keine Profildaten, nur von {date_from} bis {date_to}."
+    },
+    "entry_not_loaded": {
+      "message": "Das Konto des Zählpunkts ist nicht geladen."
+    },
+    "invalid_device": {
+      "message": "Das Gerät ist kein Zählpunkt dieser Integration."
+    },
+    "no_profile_data": {
+      "message": "Das Portal hat keine Profildaten für den Zählpunkt."
+    },
     "update_failed": {
       "message": "Die Daten konnten nicht vom eService-Portal abgerufen werden: {error}"
     }
@@ -194,6 +206,22 @@
           "show_revoked_energy_communities": "Wenn aktiviert, werden Energiegemeinschaften mit widerrufener Teilnahme als eigene Geräte mit eigenen Sensoren angezeigt, anstatt nur aktive Mitgliedschaften. Ihre Verbrauchs-/Erzeugungsdaten werden außerdem in die Gesamt-Bezugs-/Einspeisungssensoren des Zählpunkts mit eingerechnet."
         }
       }
+    }
+  },
+  "services": {
+    "get_consumption_profile": {
+      "description": "Gibt die Energie eines Zählpunkts für einen einzelnen Tag in der besten verfügbaren Auflösung zurück, meist viertelstündlich.",
+      "fields": {
+        "date": {
+          "description": "Der gewünschte Tag, standardmäßig der letzte Tag mit Daten.",
+          "name": "Datum"
+        },
+        "device_id": {
+          "description": "Der Zählpunkt.",
+          "name": "Zählpunkt"
+        }
+      },
+      "name": "Verbrauchsprofil abrufen"
     }
   }
 }

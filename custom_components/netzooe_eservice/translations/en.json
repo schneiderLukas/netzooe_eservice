@@ -174,6 +174,18 @@
     "authentication_error": {
       "message": "Authentication failed. Please check your credentials."
     },
+    "date_not_available": {
+      "message": "There is no profile data for {date}, only from {date_from} to {date_to}."
+    },
+    "entry_not_loaded": {
+      "message": "The account of the meter point is not loaded."
+    },
+    "invalid_device": {
+      "message": "The device is not a meter point of this integration."
+    },
+    "no_profile_data": {
+      "message": "The portal has no profile data for the meter point."
+    },
     "update_failed": {
       "message": "Failed to fetch the data from the eService portal: {error}"
     }
@@ -194,6 +206,22 @@
           "show_revoked_energy_communities": "When enabled, energy communities with revoked participation are shown as separate devices with their own sensors, instead of only active memberships. Their consumption/production data is also added to the total import/export sensors for the meter point."
         }
       }
+    }
+  },
+  "services": {
+    "get_consumption_profile": {
+      "description": "Returns the energy of a meter point for a single day in the best available resolution, usually quarter-hourly.",
+      "fields": {
+        "date": {
+          "description": "The day to return, by default the last day with data.",
+          "name": "Date"
+        },
+        "device_id": {
+          "description": "The meter point.",
+          "name": "Meter point"
+        }
+      },
+      "name": "Get consumption profile"
     }
   }
 }

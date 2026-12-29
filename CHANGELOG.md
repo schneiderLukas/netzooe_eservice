@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added the action `netzooe_eservice.get_consumption_profile` with the quarter-hourly values of a day.
+
 ### Fixed
 
 - Fixed the setup when the portal returns no yearly or monthly trend for a meter point (`KeyError: 'YEARLY'`).

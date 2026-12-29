@@ -1,0 +1,10 @@
+get_consumption_profile:
+  fields:
+    device_id:
+      required: True
+      selector:
+        device:
+          integration: netzooe_eservice
+    date:
+      selector:
+        date:

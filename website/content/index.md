@@ -201,6 +201,24 @@ L1 and L2 values are final and are used for billing. They only change in rare ca
 - The sensors "L1/L2" end 16 days ago for all energy communities, so all of them cover the same time range.
 - A monthly or yearly value in the portal has the lowest level of its days.
 
+### Actions
+
+The action `netzooe_eservice.get_consumption_profile` returns the L1 profile of a meter point for a single day:
+
+| Field       | Description                                                |
+|-------------|------------------------------------------------------------|
+| `device_id` | Device of the meter point                                  |
+| `date`      | Day to return, by default the last day with data, optional |
+
+The response contains:
+
+| Key                            | Description                                                        |
+|--------------------------------|--------------------------------------------------------------------|
+| `date`                         | Returned day                                                       |
+| `available_from`, `available_to` | First and last day with data                                     |
+| `sum`, `unit_of_measurement`   | Energy of the day and its unit                                     |
+| `values`                       | `start` (local time) and `value` of each interval, usually 15 minutes |
+
 ## Examples
 
 The entity IDs consist of:

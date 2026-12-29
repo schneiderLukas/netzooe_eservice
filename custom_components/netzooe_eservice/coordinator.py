@@ -120,6 +120,19 @@ class MeterPoint:
         mpan: str = self.pod["meterPointAdministrationNumber"]
         return mpan
 
+    @property
+    def available(self) -> DateRange | None:
+        """Return the used days with profile data, or `None` if there are none."""
+        time_range: dict[str, str] | None = self.pod.get("availableTimeRange")
+
+        if not time_range:
+            return None
+
+        return DateRange(
+            date.fromisoformat(time_range["from"]),
+            date.fromisoformat(time_range["to"]),
+        ).intersection(self.usable)
+
 
 @dataclass(frozen=True, kw_only=True)
 class Timeslice:
@@ -178,6 +191,7 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
 
         self._last_full_update: datetime | None = None
         self._logged_warnings: set[str] = set()
+        self._meter_points: dict[str, MeterPoint] = {}
 
         self.frequent_updates: bool = entry.options.get(CONF_FREQUENT_UPDATES, DEFAULT_FREQUENT_UPDATES)
         self.show_revoked_energy_communities: bool = entry.options.get(
@@ -200,6 +214,15 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
             name=DOMAIN,
             update_interval=SCAN_INTERVAL if self.frequent_updates else SCAN_INTERVAL_FULL,
         )
+
+    def available_days(self, mpan: str) -> DateRange | None:
+        """Return the days with profile data of a meter point, or `None` if there are none."""
+        meter_point: MeterPoint | None = self._meter_points.get(mpan)
+        return meter_point.available if meter_point else None
+
+    async def async_get_consumption_profile(self, mpan: str, day: date) -> list[dict[str, Any]]:
+        """Fetch the sections of the L1 consumption profile of a meter point for a single day, with their values."""
+        return await self._async_request_meter_point_profile(self._meter_points[mpan], DateRange(day, day))
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch all data, or with frequent updates only the energy community data in between full updates."""
@@ -246,6 +269,7 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
         """Fetch the data of all meter points and their energy communities."""
         consents_map: ConsentsMap = await self._async_fetch_consents_map()
         pods: list[dict[str, Any]] = await self._async_fetch_pods()
+        meter_points: dict[str, MeterPoint] = {}
 
         data: dict[str, Any] = {}
         energy_community_requests: list[EnergyCommunityProfileRequest] = []
@@ -257,6 +281,7 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
             if meter_point is None:
                 continue
 
+            meter_points[meter_point.mpan] = meter_point
             meter_point_requests += self._append_meter_point_data(data, meter_point, periods=periods)
             energy_community_requests += self._append_energy_communities(
                 data,
@@ -280,6 +305,8 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
         for request, profile in zip(requests, profiles, strict=True):
             for target in request.targets:
                 target.extend(profile)
+
+        self._meter_points = meter_points
 
         return data
 
@@ -435,14 +462,7 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
         }
         data[meter_point.mpan] = device_data
 
-        available: DateRange | None = (
-            DateRange(
-                date.fromisoformat(available_time_range["from"]),
-                date.fromisoformat(available_time_range["to"]),
-            ).intersection(meter_point.usable)
-            if available_time_range
-            else None
-        )
+        available: DateRange | None = meter_point.available
 
         if available is None:
             return []
@@ -685,22 +705,34 @@ class NetzOOEeServiceDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]
 
     async def _async_fetch_meter_point_profile(self, request: MeterPointProfileRequest, /) -> list[dict[str, Any]]:
         """Fetch the L1 consumption profile of a meter point."""
-        consumptions_profile: list[dict[str, Any]] = await self.api.consumptions_profile_active(
-            pods=[
-                ConsumptionsProfilePod(
-                    contract_account_number=request.meter_point.contract_account_number,
-                    profile_type=ProfileType.ACTIVE_CURRENT,
-                    # The portal chooses the resolution from the length of the time range.
-                    best_available_granularity=Granularity.QUARTER_OF_AN_HOUR,
-                    meter_point_administration_number=request.meter_point.mpan,
-                    date_from=request.date_range.date_from.isoformat(),
-                    date_to=request.date_range.date_to.isoformat(),
-                ),
-            ],
+        consumptions_profile: list[dict[str, Any]] = await self._async_request_meter_point_profile(
+            request.meter_point,
+            request.date_range,
         )
 
         # The single values of the profile are not used and would make the data large.
         return [{key: value for key, value in item.items() if key != "profileValues"} for item in consumptions_profile]
+
+    async def _async_request_meter_point_profile(
+        self,
+        meter_point: MeterPoint,
+        date_range: DateRange,
+        /,
+    ) -> list[dict[str, Any]]:
+        """Request the L1 consumption profile of a meter point for a time range."""
+        return await self.api.consumptions_profile_active(
+            pods=[
+                ConsumptionsProfilePod(
+                    contract_account_number=meter_point.contract_account_number,
+                    profile_type=ProfileType.ACTIVE_CURRENT,
+                    # The portal chooses the resolution from the length of the time range.
+                    best_available_granularity=Granularity.QUARTER_OF_AN_HOUR,
+                    meter_point_administration_number=meter_point.mpan,
+                    date_from=date_range.date_from.isoformat(),
+                    date_to=date_range.date_to.isoformat(),
+                ),
+            ],
+        )
 
     async def _async_fetch_energy_community_data(self) -> dict[str, Any]:
         """Return the previous data with the current contribution factors and statuses of the energy communities."""

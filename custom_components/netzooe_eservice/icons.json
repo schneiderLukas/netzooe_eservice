@@ -92,5 +92,10 @@
         "default": "mdi:transmission-tower-export"
       }
     }
+  },
+  "services": {
+    "get_consumption_profile": {
+      "service": "mdi:chart-bar"
+    }
   }
 }

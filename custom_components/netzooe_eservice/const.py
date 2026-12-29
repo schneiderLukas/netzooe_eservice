@@ -16,6 +16,7 @@ from netzooe_eservice_api.constants import ConsentStatus
 from netzooe_eservice_api.constants import SynthProfile
 
 CONFIG_ENTRY_VERSION: Final[int] = 1
+ATTR_DATE: Final[str] = "date"
 CONF_FREQUENT_UPDATES: Final[str] = "frequent_updates"
 CONF_INCLUDE_INACTIVE_CONTRACT_ACCOUNT_DATA: Final[str] = "include_inactive_contract_account_data"
 CONF_SHOW_REVOKED_ENERGY_COMMUNITIES: Final[str] = "show_revoked_energy_communities"
@@ -27,6 +28,7 @@ DEFAULT_SHOW_INACTIVE_METER_POINTS: Final[bool] = False
 DOMAIN: Final[str] = "netzooe_eservice"
 MANUFACTURER: Final[str] = "Netz OÖ"
 NAME: Final[str] = "eService"
+SERVICE_GET_CONSUMPTION_PROFILE: Final[str] = "get_consumption_profile"
 SCAN_INTERVAL: Final[timedelta] = timedelta(minutes=15)
 SCAN_INTERVAL_FULL: Final[timedelta] = timedelta(hours=3)
 
